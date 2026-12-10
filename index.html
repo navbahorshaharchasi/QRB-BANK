@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRB BANK — Kreativ mobil bank ilovasi</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#312e81" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .phone-frame {
+      max-width: 430px;
+      width: 100%;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: #ffffff;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.14);
+      position: relative;
+    }
+
+    /* Kirish (PIN) ekrani uslublari — Dark Neo-Bank */
+    .lock-badge {
+      width: 74px;
+      height: 74px;
+      border-radius: 24px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 52%, #06b6d4 100%);
+      box-shadow: 0 16px 36px rgba(99, 102, 241, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.25) inset;
+    }
+
+    .lock-icon {
+      width: 30px;
+      height: 30px;
+      fill: #ffffff;
+      display: block;
+    }
+
+    .pin-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background-color: rgba(148, 163, 184, 0.35);
+      transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+      display: inline-block;
+    }
+
+    .pin-dot.active {
+      background-color: #22d3ee;
+      transform: scale(1.2);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.75);
+    }
+
+    .pin-dot.error {
+      background-color: #f43f5e;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.65);
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px 14px;
+      max-width: 336px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: center;
+    }
+
+    .key-btn {
+      height: 60px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #f8fafc;
+      font-size: 24px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(2, 6, 23, 0.28);
+      transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .key-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .key-btn:active {
+      background-color: rgba(99, 102, 241, 0.35);
+      transform: scale(0.95);
+    }
+
+    .key-sub {
+      font-size: 11px;
+      line-height: 1.25;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-align: center;
+    }
+
+    .backspace-icon {
+      width: 24px;
+      height: 24px;
+      fill: #e2e8f0;
+      display: block;
+    }
+
+    /* Asosiy balans kartasi va jimirlab yangilanish effekti */
+    .balance-card {
+      background: linear-gradient(125deg, #312e81 0%, #5b21b6 52%, #0891b2 100%);
+      border-radius: 22px;
+      padding: 18px 20px;
+      color: #ffffff;
+      box-shadow: 0 14px 28px rgba(79, 70, 229, 0.24);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @keyframes balanceShimmerPulse {
+      0% {
+        filter: brightness(1);
+        transform: scale(1);
+        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+      }
+      50% {
+        filter: brightness(1.25);
+        transform: scale(1.025);
+        text-shadow: 0 0 18px rgba(165, 243, 252, 0.9);
+      }
+      100% {
+        filter: brightness(1);
+        transform: scale(1);
+        text-shadow: 0 0 0 rgba(255, 255, 255, 0);
+      }
+    }
+
+    .balance-shimmering {
+      animation: balanceShimmerPulse 0.42s ease-in-out infinite;
+    }
+
+    .promo-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .promo-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .promo-tile {
+      min-width: 96px;
+      height: 96px;
+      border-radius: 18px;
+      padding: 10px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: none;
+      text-align: left;
+      transition: transform 0.15s ease;
+    }
+
+    .promo-tile:active {
+      transform: scale(0.96);
+    }
+
+    .quick-service-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 4px;
+      border-radius: 16px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .quick-service-btn:hover {
+      background: #f8fafc;
+      transform: translateY(-2px);
+    }
+
+    .quick-service-btn:active {
+      transform: scale(0.95);
+    }
+
+    .quick-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .quick-icon-box svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    /* iPhone SMS bildirishnoma banneri */
+    .ios-sms-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translate(-50%, -160%);
+      max-width: 398px;
+      width: calc(100% - 24px);
+      z-index: 80;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 22px;
+      padding: 12px 14px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      opacity: 0;
+    }
+
+    .ios-sms-banner.visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    /* Skaner lazer chizig'i */
+    @keyframes scanLaser {
+      0%, 100% { top: 14%; }
+      50% { top: 82%; }
+    }
+
+    .scan-laser {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent, #22d3ee, #4ade80, transparent);
+      box-shadow: 0 0 12px #22d3ee;
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- iPhone (iOS) SMS bildirishnoma -->
+  <div id="ios-sms-banner" class="ios-sms-banner" role="alert" aria-live="assertive">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-green-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z" />
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold tracking-wide uppercase text-slate-500">SMS • QRB BANK</span>
+          <span class="text-[11px] text-slate-400">hozir</span>
+        </div>
+        <p class="text-xs font-semibold text-slate-900 mt-0.5">
+          Tasdiqlash kodi: <span id="ios-sms-code" class="text-indigo-600 font-extrabold tracking-widest text-sm">------</span>
+        </p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Kod avtomatik kiritilmoqda...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast xabarnoma -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-medium shadow-xl opacity-0 translate-y-3 transition-all duration-300 max-w-[360px] text-center"
+  ></div>
+
+  <!-- 1. PIN KIRISH EKRANI -->
+  <main id="pin-screen" class="phone-frame select-none flex flex-col justify-between p-6 sm:p-7 min-h-screen text-white" style="background: radial-gradient(circle at 18% 12%, rgba(6, 182, 212, 0.28) 0%, transparent 45%), radial-gradient(circle at 86% 24%, rgba(168, 85, 247, 0.32) 0%, transparent 48%), linear-gradient(160deg, #0b1026 0%, #1e1b4b 52%, #0f172a 100%);" aria-label="QRB BANK PIN kirish ekrani">
+    <div class="text-center pt-5">
+      <div class="lock-badge">
+        <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V7zm3 8.73V17a1 1 0 1 1-2 0v-1.27a1.5 1.5 0 1 1 2 0z" />
+        </svg>
+      </div>
+
+      <h1 class="text-2xl font-extrabold tracking-tight text-white mt-5">PIN-kodni kiriting</h1>
+      <p class="text-xs font-bold tracking-widest uppercase text-cyan-300 mt-1">QRB BANK</p>
+
+      <div class="mt-3 inline-flex flex-col items-center px-4 py-2 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
+        <p class="text-[11px] text-slate-300 font-medium">Telefon raqamingiz</p>
+        <p class="text-sm font-bold text-white mt-0.5">+998 50 ••• •• 76</p>
+      </div>
+
+      <div id="pin-dots" class="flex items-center justify-center gap-4 mt-8">
+        <span class="pin-dot" data-idx="0"></span>
+        <span class="pin-dot" data-idx="1"></span>
+        <span class="pin-dot" data-idx="2"></span>
+        <span class="pin-dot" data-idx="3"></span>
+      </div>
+
+      <p id="pin-error" class="h-5 mt-3 text-xs font-medium text-rose-400 opacity-0 transition-opacity duration-200">
+        PIN-kod noto'g'ri, qayta urinib ko'ring
+      </p>
+    </div>
+
+    <div class="w-full pt-4 pb-2">
+      <div class="keypad-grid">
+        <button type="button" onclick="pressPin('1')" class="key-btn">1</button>
+        <button type="button" onclick="pressPin('2')" class="key-btn">2</button>
+        <button type="button" onclick="pressPin('3')" class="key-btn">3</button>
+
+        <button type="button" onclick="pressPin('4')" class="key-btn">4</button>
+        <button type="button" onclick="pressPin('5')" class="key-btn">5</button>
+        <button type="button" onclick="pressPin('6')" class="key-btn">6</button>
+
+        <button type="button" onclick="pressPin('7')" class="key-btn">7</button>
+        <button type="button" onclick="pressPin('8')" class="key-btn">8</button>
+        <button type="button" onclick="pressPin('9')" class="key-btn">9</button>
+
+        <button type="button" onclick="showToast('Eslatma: PIN-kod 2006')" class="key-btn key-sub">
+          Kodni unut-<br />dingizmi?
+        </button>
+        <button type="button" onclick="pressPin('0')" class="key-btn">0</button>
+        <button type="button" onclick="backspacePin()" aria-label="O'chirish" class="key-btn">
+          <svg class="backspace-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. ASOSIY MOBIL BANK ILOVASI -->
+  <div id="main-app" class="phone-frame hidden flex-col min-h-screen pb-24" aria-label="QRB BANK asosiy ekrani">
+    <div id="ptr-zone" class="flex-1 flex flex-col">
+      <div id="ptr-indicator" class="h-0 overflow-hidden transition-all duration-200 flex items-center justify-center text-xs font-semibold text-indigo-600">
+        Balans yangilanmoqda...
+      </div>
+
+      <!-- ALOHIDA SAHIFA 1: ASOSIY -->
+      <div id="tab-home" class="flex-1 flex flex-col">
+        <header class="px-5 pt-4 pb-2">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white font-extrabold text-xs flex items-center justify-center shadow-sm">
+                O
+              </div>
+              <div>
+                <p class="text-sm font-extrabold text-slate-900 leading-tight">Otaxon</p>
+                <p class="text-[11px] font-semibold text-emerald-600">QRB BANK • Himoyalangan</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="lockApp()"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition"
+            >
+              Chiqish
+            </button>
+          </div>
+
+          <div class="balance-card">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-indigo-100">Umumiy balans</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold tracking-wide">QRB BANK</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mt-2">
+              <div id="total-balance-display" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                3 245 502 so'm
+              </div>
+              <button
+                type="button"
+                onclick="toggleBalanceVisibility()"
+                aria-label="Balansni yashirish yoki ko'rsatish"
+                class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Kartaga o'tkazma tezkor satri -->
+          <button
+            type="button"
+            onclick="openTransferModal()"
+            class="w-full mt-3.5 px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-between text-left transition"
+          >
+            <span class="text-sm font-medium text-slate-500">Kartaga o'tkazma</span>
+            <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M19 8v6M22 11h-6" />
+              </svg>
+            </span>
+          </button>
+
+          <!-- Promo kartochkalar qatori -->
+          <div class="promo-strip mt-3.5">
+            <button type="button" onclick="openTransferModal()" class="promo-tile bg-gradient-to-br from-indigo-600 to-violet-700">
+              <span class="text-lg font-extrabold">0%</span>
+              <span class="text-[11px] font-semibold leading-tight">0% o'tkazmalar</span>
+            </button>
+
+            <button type="button" onclick="showToast('QRB BANK • Sinov Muddati 3 faol')" class="promo-tile bg-gradient-to-br from-purple-600 to-fuchsia-600">
+              <span class="text-base font-extrabold">🏆</span>
+              <span class="text-[11px] font-semibold leading-tight">Sinov Muddati 3</span>
+            </button>
+
+            <button type="button" onclick="showToast('QRB Xolis sug‘urta va himoya xizmati')" class="promo-tile bg-gradient-to-br from-teal-500 to-cyan-600">
+              <span class="text-base font-extrabold">🛡️</span>
+              <span class="text-[11px] font-semibold leading-tight">QRB Xolis</span>
+            </button>
+
+            <button type="button" onclick="showToast('Xitoyga xalqaro o‘tkazmalar yoqilgan')" class="promo-tile bg-gradient-to-br from-rose-500 to-pink-600">
+              <span class="text-sm font-extrabold">CN</span>
+              <span class="text-[11px] font-semibold leading-tight">Xitoyga o'tkazma</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="px-5 pt-2 space-y-5 flex-1">
+          <!-- Tezkor xizmatlar: QR, Keshbek, Tangalar, Xolis, Kripto, Oltin -->
+          <section aria-label="Tezkor xizmatlar">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <!-- QR -->
+              <button type="button" onclick="openQrScanner()" class="quick-service-btn">
+                <div class="quick-icon-box bg-gradient-to-br from-indigo-500 to-blue-600 text-white">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <rect x="7" y="7" width="4" height="4" rx="1" />
+                    <rect x="13" y="13" width="4" height="4" rx="1" />
+                  </svg>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-700">QR</span>
+              </button>
+
+              <!-- Keshbek -->
+              <button type="button" onclick="showToast('Keshbek: 2% gacha qaytariladi')" class="quick-service-btn">
+                <div class="quick-icon-box bg-gradient-to-br from-rose-500 to-orange-500 text-white">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 3l7 4v5c0 4.5-3 8.2-7 9.5-4-1.3-7-5-7-9.5V7l7-4z" />
+                    <path d="M9.5 14.5l5-5" />
+                  </svg>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-700">Keshbek</span>
+              </button>
+
+              <!-- Tangalar -->
+              <button type="button" onclick="showToast('Sizda 1 450 QRB tanga mavjud')" class="quick-service-btn">
+                <div class="quick-icon-box bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-900">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M12 8v8M9.5 10.5h5" />
+                  </svg>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-700">Tangalar</span>
+              </button>
+
+              <!-- Xolis -->
+              <button type="button" onclick="showToast('Xolis sug‘urta va himoya xizmati faol')" class="quick-service-btn">
+                <div class="quick-icon-box bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-700">Xolis</span>
+              </button>
+
+              <!-- Kripto -->
+              <button type="button" onclick="showToast('Kripto-hamyon: BTC / USDT tayyor')" class="quick-service-btn">
+                <div class="quick-icon-box bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M11.5 7h3a2.5 2.5 0 0 1 0 5h-3m0 0h3.5a2.5 2.5 0 0 1 0 5h-3.5m0-10V5m0 12v2m-2-12h2m-2 10h2" />
+                  </svg>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-700">Kripto</span>
+              </button>
+
+              <!-- Oltin -->
+              <button type="button" onclick="showToast('Oltin depozit: 999.9 proba kursi yangilandi')" class="quick-service-btn">
+                <div class="quick-icon-box bg-gradient-to-br from-cyan-500 to-sky-600 text-white">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polygon points="6 3 18 3 22 9 12 21 2 9 6 3" />
+                    <path d="M2 9h20M12 21L8 9l4-6 4 6-4 12z" />
+                  </svg>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-700">Oltin</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- QRB CLUB banneri -->
+          <button
+            type="button"
+            onclick="showToast('QRB CLUB • Sinov Muddati 3 ovoz berish ochiq')"
+            class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 text-white flex items-center justify-between shadow-md"
+          >
+            <div class="flex items-center gap-3 text-left">
+              <span class="px-2 py-1 rounded-lg bg-white/15 text-[10px] font-extrabold tracking-wider">QRB CLUB</span>
+              <div>
+                <p class="text-xs font-bold">QRB BANK • Sinov Muddati 3</p>
+                <p class="text-[11px] text-indigo-100">Sevimli ishtirokchingizga ovoz bering</p>
+              </div>
+            </div>
+            <span class="text-lg font-bold text-white/90">›</span>
+          </button>
+
+          <!-- Kartalarim bo'limi -->
+          <section aria-label="Kartalarim">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-900">Kartalarim <span class="text-slate-400 font-semibold">3</span></h2>
+              <button type="button" onclick="openTransferModal()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                + O'tkazma
+              </button>
+            </div>
+
+            <div id="cards-list" class="space-y-2.5"></div>
+          </section>
+
+          <!-- So'nggi o'tkazmalar -->
+          <section aria-label="So'nggi o'tkazmalar" class="pb-4">
+            <h2 class="text-base font-bold text-slate-900 mb-2.5">So'nggi o'tkazmalar</h2>
+            <div id="recent-transfers" class="space-y-2"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- To'lov tabi -->
+      <div id="tab-pay" class="hidden px-5 pt-3 space-y-4 flex-1 pb-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">To'lovlar</h2>
+          <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">0% komissiya</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="openQuickPay('Mobil aloqa')" class="p-4 rounded-2xl bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-100 text-left transition">
+            <p class="text-sm font-bold text-indigo-950">Mobil aloqa</p>
+            <p class="text-xs text-indigo-700 mt-1">Ucell, Uzmobile, Mobiuz, Beeline</p>
+          </button>
+          <button type="button" onclick="openQuickPay('Kommunal xizmatlar')" class="p-4 rounded-2xl bg-cyan-50/90 hover:bg-cyan-100 border border-cyan-100 text-left transition">
+            <p class="text-sm font-bold text-cyan-950">Kommunal</p>
+            <p class="text-xs text-cyan-700 mt-1">Elektr, gaz, suv va chiqindi</p>
+          </button>
+          <button type="button" onclick="openQuickPay('Internet va TV')" class="p-4 rounded-2xl bg-purple-50/90 hover:bg-purple-100 border border-purple-100 text-left transition">
+            <p class="text-sm font-bold text-purple-950">Internet va TV</p>
+            <p class="text-xs text-purple-700 mt-1">Uzonline, Sarkor, TPS, IPTV</p>
+          </button>
+          <button type="button" onclick="openQuickPay('Davlat xizmatlari')" class="p-4 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100 border border-emerald-100 text-left transition">
+            <p class="text-sm font-bold text-emerald-950">Davlat xizmatlari</p>
+            <p class="text-xs text-emerald-700 mt-1">Soliq, YHXX jarima, MIB</p>
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Ommabop to'lovlar</p>
+          <button type="button" onclick="openQuickPay('Uzmobile +998 50 ••• •• 76')" class="w-full py-2.5 px-3 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between text-xs font-semibold text-slate-800 hover:bg-slate-50">
+            <span>Mobil aloqa • +998 50 ••• •• 76</span>
+            <span class="text-indigo-600">To'lash ›</span>
+          </button>
+          <button type="button" onclick="openQuickPay('Hududgazta’minot')" class="w-full py-2.5 px-3 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between text-xs font-semibold text-slate-800 hover:bg-slate-50">
+            <span>Tabiiy gaz • Shaxsiy hisob</span>
+            <span class="text-indigo-600">To'lash ›</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarix tabi -->
+      <div id="tab-history" class="hidden px-5 pt-3 space-y-3 flex-1 pb-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-slate-900">Amaliyotlar tarixi</h2>
+          <span class="text-xs font-semibold text-slate-500">Barcha o'tkazmalar</span>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Xizmatlar tabi -->
+      <div id="tab-services" class="hidden px-5 pt-3 space-y-4 flex-1 pb-6">
+        <h2 class="text-lg font-extrabold text-slate-900">Bank xizmatlari</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="openQrScanner()" class="p-4 rounded-2xl bg-indigo-50 text-left hover:bg-indigo-100 transition">
+            <p class="text-sm font-bold text-indigo-900">QR Skaner</p>
+            <p class="text-xs text-indigo-700 mt-1">Kamera yoki rasm orqali QR to'lov</p>
+          </button>
+          <button type="button" onclick="openTransferModal()" class="p-4 rounded-2xl bg-emerald-50 text-left hover:bg-emerald-100 transition">
+            <p class="text-sm font-bold text-emerald-900">Kartaga o'tkazma</p>
+            <p class="text-xs text-emerald-700 mt-1">16 xonali karta raqamiga yuborish</p>
+          </button>
+          <button type="button" onclick="showToast('Valyuta ayirboshlash: 1 USD = 12 850 so‘m')" class="p-4 rounded-2xl bg-amber-50 text-left hover:bg-amber-100 transition">
+            <p class="text-sm font-bold text-amber-900">Valyuta kursi</p>
+            <p class="text-xs text-amber-700 mt-1">USD, EUR, CNY real vaqtda</p>
+          </button>
+          <button type="button" onclick="showToast('QRB Xolis sug‘urta va himoya xizmati faol')" class="p-4 rounded-2xl bg-purple-50 text-left hover:bg-purple-100 transition">
+            <p class="text-sm font-bold text-purple-900">QRB Xolis</p>
+            <p class="text-xs text-purple-700 mt-1">Karta va o'tkazmalar himoyasi</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- O'tkazmalar tabi -->
+      <div id="tab-transfers" class="hidden px-5 pt-3 space-y-4 flex-1 pb-6">
+        <h2 class="text-xl font-extrabold text-slate-900">O'tkazmalar</h2>
+
+        <!-- Karta yoki telefon kiritish / qidiruv satri -->
+        <div class="px-3.5 py-2.5 rounded-2xl bg-slate-100/90 border border-slate-200/70 flex items-center gap-2.5">
+          <input
+            id="transfer-search-input"
+            type="text"
+            inputmode="numeric"
+            placeholder="Karta yoki telefon"
+            oninput="handleTransferSearch(this.value)"
+            class="flex-1 min-w-0 bg-transparent text-sm font-semibold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            id="transfer-search-clear"
+            onclick="clearTransferSearch()"
+            aria-label="Tozalash"
+            class="hidden w-5 h-5 rounded-full bg-slate-400/80 hover:bg-slate-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0 transition"
+          >
+            ×
+          </button>
+          <button
+            type="button"
+            onclick="showToast('Kontaktlar ro‘yxati ochildi')"
+            aria-label="Kontaktlardan tanlash"
+            class="p-1.5 rounded-xl hover:bg-white text-slate-500 hover:text-slate-800 transition shrink-0"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onclick="openQrScanner()"
+            aria-label="QR skaner"
+            class="p-1.5 rounded-xl hover:bg-white text-slate-500 hover:text-slate-800 transition shrink-0"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Qidiruvda topilgan karta egasi natijasi (1-rasm ko'rinishi) -->
+        <div id="transfer-search-result" class="hidden space-y-3">
+          <button
+            type="button"
+            id="matched-owner-card-btn"
+            onclick="goToDirectTransferStep()"
+            class="w-full p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-emerald-500 flex items-center justify-between gap-3 text-left transition"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 flex flex-col justify-between shrink-0">
+                <div class="flex items-center justify-between">
+                  <span class="w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black flex items-center justify-center">A</span>
+                  <span id="matched-card-badge" class="text-[10px] font-black text-indigo-950">U</span>
+                </div>
+                <span id="matched-card-brand" class="text-[7px] font-extrabold text-slate-500 tracking-wider">UZCARD</span>
+              </div>
+              <div class="min-w-0">
+                <p id="matched-owner-name" class="text-sm font-bold text-slate-800 truncate">Otaxon Nosirjonov</p>
+                <p id="matched-card-number" class="text-sm font-extrabold text-slate-900 tracking-wide mt-0.5">5614 6865 0142 6327</p>
+              </div>
+            </div>
+            <span class="text-slate-400 text-lg font-bold shrink-0">›</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="goToDirectTransferStep()"
+            class="w-full py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md transition"
+          >
+            Davom etish
+          </button>
+        </div>
+
+        <!-- O'tkazmalar sahifasining standart bloklari (qidiruv bo'sh bo'lganda ko'rinadi) -->
+        <div id="transfers-default-content" class="space-y-4">
+          <!-- VISA kartalarga pul o'tkazish banneri -->
+          <button
+            type="button"
+            onclick="openTransferModal('', 'VISA oluvchi', 100000)"
+            class="w-full p-3.5 rounded-2xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/60 flex items-center justify-between gap-3 text-left transition"
+          >
+            <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+              Uzum Bank va TBC VISA kartalariga pul o'tkazing
+            </p>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="w-11 h-14 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white text-[9px] font-extrabold tracking-wider flex items-center justify-center shadow-sm -rotate-6">
+                VISA
+              </div>
+              <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                <span class="text-base font-bold leading-none">›</span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Oxirgi / Shablon bo'yicha almashtirgichi -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/70">
+            <button
+              type="button"
+              id="transfer-subtab-recent"
+              onclick="switchTransferSubtab('recent')"
+              class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs transition"
+            >
+              Oxirgi
+            </button>
+            <button
+              type="button"
+              id="transfer-subtab-templates"
+              onclick="switchTransferSubtab('templates')"
+              class="py-2 rounded-xl text-slate-500 hover:text-slate-800 text-xs font-semibold transition"
+            >
+              Shablon bo'yicha
+            </button>
+          </div>
+
+          <!-- Oxirgi oluvchilar qatori -->
+          <div id="recent-recipients-strip" class="flex gap-2.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onclick="openTransferModal('9860 0801 4412 1109', 'Kamoliddin K.', 50000)"
+              class="min-w-[88px] p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col items-center text-center gap-2 shrink-0 hover:border-emerald-400 transition"
+            >
+              <div class="w-9 h-9 rounded-full bg-emerald-700 text-white text-[10px] font-extrabold flex items-center justify-center">
+                QRB
+              </div>
+              <span class="text-[11px] font-semibold text-slate-800 leading-tight">Kamoliddin<br />K</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openTransferModal('8600 1204 7781 3340', 'Kamolkhon T.', 75000)"
+              class="min-w-[88px] p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col items-center text-center gap-2 shrink-0 hover:border-emerald-400 transition"
+            >
+              <div class="w-9 h-9 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center">
+                T
+              </div>
+              <span class="text-[11px] font-semibold text-slate-800 leading-tight">Kamolkhon<br />T</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openTransferModal('9860 1902 5540 8821', 'Mukarram S.', 60000)"
+              class="min-w-[88px] p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col items-center text-center gap-2 shrink-0 hover:border-emerald-400 transition"
+            >
+              <div class="w-9 h-9 rounded-full bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center">
+                S
+              </div>
+              <span class="text-[11px] font-semibold text-slate-800 leading-tight">Mukarram S</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openTransferModal('8600 5120 9901 4412', 'Islom M.', 45000)"
+              class="min-w-[88px] p-2.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col items-center text-center gap-2 shrink-0 hover:border-emerald-400 transition"
+            >
+              <div class="w-9 h-9 rounded-full bg-amber-400 text-slate-900 text-xs font-extrabold flex items-center justify-center">
+                IM
+              </div>
+              <span class="text-[11px] font-semibold text-slate-800 leading-tight">Islom</span>
+            </button>
+          </div>
+
+          <!-- Shablon bo'yicha ro'yxat -->
+          <div id="template-recipients-box" class="hidden rounded-2xl bg-slate-50 border border-slate-200/80 p-3 space-y-2">
+            <button
+              type="button"
+              onclick="openTransferModal('9860 0801 6089 5698', 'Muzaffar Qobiljonov', 111111)"
+              class="w-full p-2.5 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between text-left hover:bg-slate-50"
+            >
+              <div>
+                <p class="text-xs font-bold text-slate-900">Muzaffar Qobiljonov</p>
+                <p class="text-[11px] text-slate-500">9860 •••• •••• 5698 • 111 111 so'm</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-600">Yuborish ›</span>
+            </button>
+          </div>
+
+          <!-- O'tkazish bo'limi -->
+          <section class="space-y-2.5">
+            <h3 class="text-lg font-extrabold text-slate-900">O'tkazish</h3>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onclick="openTransferModal('9860 0100 3144 3650', 'O‘z kartam • 3650', 100000)"
+                class="p-3 rounded-2xl bg-slate-100/90 hover:bg-slate-200/70 text-left flex flex-col justify-between min-h-[118px] transition"
+              >
+                <div>
+                  <p class="text-xs font-extrabold text-slate-900 leading-snug">O'z kartalarimga</p>
+                  <p class="text-[10px] text-slate-500 mt-1 leading-tight">QRB, Humo, Uzcard</p>
+                </div>
+                <div class="flex items-center gap-1 mt-2">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[8px] font-black">HUMO</span>
+                  <span class="px-1.5 py-0.5 rounded bg-indigo-900 text-white text-[8px] font-black">UZ</span>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-extrabold">QRB</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onclick="openQuickPay('ATTO transport kartasi')"
+                class="p-3 rounded-2xl bg-slate-100/90 hover:bg-slate-200/70 text-left flex flex-col justify-between min-h-[118px] transition"
+              >
+                <div>
+                  <p class="text-xs font-extrabold text-slate-900 leading-snug">ATTO</p>
+                  <p class="text-[10px] text-slate-500 mt-1 leading-tight">Avtobus, metro</p>
+                </div>
+                <div class="mt-2">
+                  <span class="inline-block px-2 py-1 rounded-md bg-indigo-900 text-white text-[9px] font-extrabold tracking-wider">ATTO</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onclick="openQuickPay('Click hamyon')"
+                class="p-3 rounded-2xl bg-slate-100/90 hover:bg-slate-200/70 text-left flex flex-col justify-between min-h-[118px] transition"
+              >
+                <div>
+                  <p class="text-xs font-extrabold text-slate-900 leading-snug">Click</p>
+                  <p class="text-[10px] text-slate-500 mt-1 leading-tight">Hamyon</p>
+                </div>
+                <div class="mt-2">
+                  <span class="inline-block px-2 py-1 rounded-md bg-blue-600 text-white text-[9px] font-extrabold">click</span>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Visa Direct, Moneysend bo'limi -->
+          <section class="rounded-2xl bg-slate-100/90 p-3.5 space-y-2.5">
+            <h3 class="text-xs font-bold text-slate-800">Visa Direct, Moneysend</h3>
+
+            <button
+              type="button"
+              onclick="openTransferModal('4200 1200 5581 9012', 'VISA karta oluvchi', 150000)"
+              class="w-full py-2.5 px-3 rounded-xl bg-white/80 hover:bg-white flex items-center justify-between transition"
+            >
+              <div class="flex items-center gap-3">
+                <span class="px-2 py-1 rounded-md bg-blue-900 text-white text-[10px] font-black tracking-wider">VISA</span>
+                <span class="text-xs font-semibold text-slate-800">Visa kartaga</span>
+              </div>
+              <span class="text-slate-400 text-base font-bold">›</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="openTransferModal('5412 7500 8821 4401', 'Mastercard oluvchi', 150000)"
+              class="w-full py-2.5 px-3 rounded-xl bg-white/80 hover:bg-white flex items-center justify-between transition"
+            >
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center">
+                  <span class="w-4 h-4 rounded-full bg-rose-600 inline-block"></span>
+                  <span class="w-4 h-4 rounded-full bg-amber-400 -ml-1.5 inline-block"></span>
+                </span>
+                <span class="text-xs font-semibold text-slate-800">Mastercard</span>
+              </div>
+              <span class="text-slate-400 text-base font-bold">›</span>
+            </button>
+          </section>
+        </div>
+      </div>
+
+      <!-- 2-OYNA: KARTAGA O'TKAZISH SAHIFASI (2-rasm ko'rinishi) -->
+      <div id="tab-direct-transfer" class="hidden px-5 pt-3 space-y-4 flex-1 pb-8">
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            onclick="backFromDirectTransfer()"
+            aria-label="Orqaga"
+            class="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-800 text-xl font-bold transition"
+          >
+            ←
+          </button>
+          <h2 class="text-lg font-extrabold text-slate-900">Kartaga o'tkazish</h2>
+        </div>
+
+        <!-- Yuboruvchi karta kartochkasi -->
+        <div class="relative space-y-2.5">
+          <button
+            type="button"
+            onclick="cycleDirectFromCard()"
+            class="w-full p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:border-emerald-400 flex items-center justify-between gap-3 text-left transition"
+          >
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-9 rounded-lg bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                QRB
+              </div>
+              <div>
+                <p id="direct-from-title" class="text-sm font-bold text-slate-900">QRB karta • 3650</p>
+                <p id="direct-from-balance" class="text-xs font-semibold text-slate-500 mt-0.5">3 144 287 so'm</p>
+              </div>
+            </div>
+            <span class="text-slate-400 text-lg font-bold">›</span>
+          </button>
+
+          <!-- Pastga yo'naltirilgan o'q belgisi -->
+          <div class="flex justify-end pr-5 -my-1.5 relative z-10 pointer-events-none">
+            <span class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-600 text-xs font-bold flex items-center justify-center">
+              ↓
+            </span>
+          </div>
+
+          <!-- Oluvchi karta kartochkasi -->
+          <div class="w-full p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="w-11 h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 flex flex-col justify-between shrink-0">
+                <div class="flex items-center justify-between">
+                  <span class="w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black flex items-center justify-center">A</span>
+                  <span id="direct-to-badge" class="text-[10px] font-black text-indigo-950">U</span>
+                </div>
+                <span id="direct-to-brand" class="text-[7px] font-extrabold text-slate-500 tracking-wider">UZCARD</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <input
+                  id="direct-to-owner-input"
+                  type="text"
+                  value="XXX XXX"
+                  placeholder="Karta egasini kiriting (F.I.Sh.)"
+                  oninput="updateManualDirectOwner(this.value)"
+                  class="w-full bg-transparent text-sm font-bold text-slate-800 placeholder:text-slate-400 border-b border-dashed border-slate-300 focus:border-emerald-500 focus:outline-none pb-0.5"
+                />
+                <p id="direct-to-card" class="text-sm font-extrabold text-slate-900 tracking-wide mt-1">5614 6865 0142 6327</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="backFromDirectTransfer()"
+              aria-label="Karta raqamini o'zgartirish"
+              class="text-slate-400 hover:text-slate-700 text-lg font-bold px-1"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+
+        <!-- Siz o'tkazyapsiz summa maydoni -->
+        <div class="space-y-1.5">
+          <div class="px-4 py-2.5 rounded-2xl bg-slate-100/90 border border-slate-200/70 focus-within:border-emerald-500 focus-within:bg-white transition">
+            <label for="direct-amount-input" class="block text-[11px] font-medium text-slate-500">
+              Siz o'tkazyapsiz
+            </label>
+            <input
+              id="direct-amount-input"
+              type="text"
+              inputmode="numeric"
+              placeholder="1 000 - 44 000 000"
+              oninput="formatDirectAmountInput(this)"
+              class="w-full bg-transparent text-base font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none mt-0.5"
+            />
+          </div>
+          <p class="text-xs font-medium text-slate-500 px-1">Komissiya 0.0%</p>
+        </div>
+
+        <!-- Tezkor summa tugmalari -->
+        <div class="grid grid-cols-4 gap-2">
+          <button
+            type="button"
+            onclick="selectDirectQuickAmount(50000)"
+            class="py-2 rounded-full bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-800 transition"
+          >
+            50 000
+          </button>
+          <button
+            type="button"
+            onclick="selectDirectQuickAmount(100000)"
+            class="py-2 rounded-full bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-800 transition"
+          >
+            100 000
+          </button>
+          <button
+            type="button"
+            onclick="selectDirectQuickAmount(200000)"
+            class="py-2 rounded-full bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-800 transition"
+          >
+            200 000
+          </button>
+          <button
+            type="button"
+            onclick="selectDirectQuickAmount(500000)"
+            class="py-2 rounded-full bg-white border border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-800 transition"
+          >
+            500 000
+          </button>
+        </div>
+
+        <!-- Tabriknoma qo'shing -->
+        <button
+          type="button"
+          onclick="toggleGreetingNote()"
+          class="w-full px-4 py-3 rounded-2xl flex items-center justify-between text-left transition"
+          style="background: linear-gradient(90deg, rgba(186, 230, 253, 0.55) 0%, rgba(255, 255, 255, 0.9) 55%, rgba(251, 207, 232, 0.55) 100%);"
+        >
+          <span class="text-sm font-bold text-slate-900">Tabriknoma qo'shing</span>
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-sm font-bold flex items-center justify-center shadow-xs">+</span>
+        </button>
+
+        <div id="direct-greeting-box" class="hidden">
+          <input
+            id="direct-greeting-input"
+            type="text"
+            placeholder="Tabrik matnini yozing..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <button
+          type="button"
+          onclick="submitDirectTransfer()"
+          class="w-full py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md transition"
+        >
+          O'tkazish
+        </button>
+      </div>
+    </div>
+
+    <!-- Pastki navigatsiya -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-[430px] w-full bg-white/95 backdrop-blur border-t border-slate-200/80 px-2 py-2 flex items-center justify-around z-40">
+      <button type="button" id="nav-home" onclick="switchTab('home')" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-indigo-600 font-semibold text-[11px]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+        </svg>
+        <span>Asosiy</span>
+      </button>
+
+      <button type="button" id="nav-transfers" onclick="switchTab('transfers')" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" />
+        </svg>
+        <span>O'tkazmalar</span>
+      </button>
+
+      <button type="button" id="nav-pay" onclick="switchTab('pay')" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <path d="M2 10h20" />
+        </svg>
+        <span>To'lov</span>
+      </button>
+
+      <button type="button" id="nav-history" onclick="switchTab('history')" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Tarix</span>
+      </button>
+
+      <button type="button" id="nav-services" onclick="switchTab('services')" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-800 font-medium text-[11px]">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span>Xizmatlar</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 3. QR SKANER MODALI -->
+  <div id="qr-modal" class="fixed inset-0 z-60 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-[400px] w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">QR-kod skaneri</h3>
+        <button type="button" onclick="closeQrScanner()" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700">
+          Yopish
+        </button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-square flex items-center justify-center">
+        <video id="qr-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+        <canvas id="qr-canvas" class="hidden"></canvas>
+        <div id="qr-placeholder" class="text-center px-6 text-slate-300 text-xs space-y-2">
+          <p class="font-semibold text-white text-sm">Kamera tayyorlanmoqda...</p>
+          <p>QR-kodni ramkaga tuting yoki galereyadan rasm tanlang</p>
+        </div>
+        <div class="w-48 h-48 border-2 border-cyan-400/90 rounded-2xl pointer-events-none relative">
+          <div class="scan-laser"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <label class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold text-center cursor-pointer transition">
+          Rasmdan o'qish
+          <input type="file" id="qr-file-input" accept="image/*" class="hidden" onchange="handleQrImageUpload(event)" />
+        </label>
+        <button type="button" onclick="simulateQrScan()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+          Test QR o'qish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. O'TKAZMA MODALI -->
+  <div id="transfer-modal" class="fixed inset-0 z-60 hidden bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-[420px] w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Kartaga o'tkazma</h3>
+          <p class="text-[11px] font-semibold text-emerald-600">0% komissiya • Tezkor o'tkazma</p>
+        </div>
+        <button type="button" onclick="closeTransferModal()" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-semibold text-slate-600">
+          Bekor
+        </button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Qaysi kartadan</label>
+        <select
+          id="transfer-from-card"
+          class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+        ></select>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs font-semibold text-slate-600">Karta raqami</label>
+          <span id="transfer-card-system" class="text-[11px] font-bold text-indigo-600">HUMO</span>
+        </div>
+        <input
+          id="transfer-card"
+          type="text"
+          inputmode="numeric"
+          maxlength="19"
+          value="9860 0801 6089 5698"
+          placeholder="9860 0801 6089 5698"
+          oninput="detectRecipientFromCard()"
+          class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold tracking-wider focus:outline-none focus:border-indigo-500"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Oluvchi (F.I.Sh.)</label>
+        <input
+          id="transfer-recipient"
+          type="text"
+          value="Muzaffar Qobiljonov"
+          class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-indigo-500"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Summa (so'm)</label>
+        <input
+          id="transfer-amount"
+          type="number"
+          min="1000"
+          step="500"
+          value="111111"
+          class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:border-indigo-500"
+        />
+        <div class="grid grid-cols-4 gap-2 mt-2">
+          <button type="button" onclick="setQuickAmount(25000)" class="py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-bold text-slate-700 transition">25 000</button>
+          <button type="button" onclick="setQuickAmount(50000)" class="py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-bold text-slate-700 transition">50 000</button>
+          <button type="button" onclick="setQuickAmount(111111)" class="py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-bold text-slate-700 transition">111 111</button>
+          <button type="button" onclick="setQuickAmount(250000)" class="py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-bold text-slate-700 transition">250 000</button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="startSmsVerification()"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-bold shadow-lg transition"
+      >
+        O'tkazish
+      </button>
+    </div>
+  </div>
+
+  <!-- 4b. 6 XONALI SMS TASDIQLASH OYNASI (AVTOMATIK KIRITISH BILAN) -->
+  <div id="sms-code-modal" class="fixed inset-0 z-60 hidden bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-[390px] w-full p-6 shadow-2xl space-y-5 text-center">
+      <div>
+        <h3 class="text-lg font-extrabold text-slate-900">SMS tasdiqlash kodi</h3>
+        <p class="text-xs text-slate-500 mt-1">+998 50 ••• •• 76 raqamiga yuborilgan 6 xonali kod</p>
+      </div>
+
+      <div id="sms-code-boxes" class="grid grid-cols-6 gap-2">
+        <div class="sms-box h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-lg font-extrabold text-indigo-700">•</div>
+        <div class="sms-box h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-lg font-extrabold text-indigo-700">•</div>
+        <div class="sms-box h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-lg font-extrabold text-indigo-700">•</div>
+        <div class="sms-box h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-lg font-extrabold text-indigo-700">•</div>
+        <div class="sms-box h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-lg font-extrabold text-indigo-700">•</div>
+        <div class="sms-box h-12 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-lg font-extrabold text-indigo-700">•</div>
+      </div>
+
+      <p id="sms-status-text" class="text-xs font-semibold text-indigo-600">
+        Bildirishnomadan kod kutilmoqda...
+      </p>
+
+      <button
+        type="button"
+        onclick="cancelSmsVerification()"
+        class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition"
+      >
+        Bekor qilish
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. MUVAFFAQIYATLI TO'LDIRILDI CHEKI EKRANI -->
+  <section id="receipt-screen" class="phone-frame hidden flex-col justify-between p-6 min-h-screen bg-white">
+    <div class="pt-3 text-center">
+      <h2 class="text-lg font-extrabold text-slate-900">Muvaffaqiyatli to'ldirildi</h2>
+
+      <div class="w-14 h-14 rounded-full mx-auto mt-4 bg-gradient-to-br from-cyan-400 to-blue-600 text-white flex items-center justify-center shadow-lg">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <div id="receipt-amount" class="text-3xl font-extrabold text-slate-900 mt-4">111 111 so'm</div>
+      <span class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+        Komissiya 0 so'm
+      </span>
+
+      <!-- Talab qilingan 4 ta tafsilot qatori -->
+      <div class="mt-6 rounded-2xl bg-slate-50 border border-slate-200/80 p-4 text-left space-y-3 text-sm">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-slate-500">Oluvchi</span>
+          <span id="receipt-recipient" class="font-bold text-slate-900">Muzaffar Q.</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-slate-500">Karta raqami</span>
+          <span id="receipt-card" class="font-bold text-slate-900 tracking-wide">9860********5698</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-slate-500">Sana</span>
+          <span id="receipt-date" class="font-semibold text-slate-800">10.12.2026, 19:29</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-slate-500">Yuboruvchi</span>
+          <span id="receipt-sender" class="font-bold text-indigo-700">Nosirjonov O.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-6">
+      <button
+        type="button"
+        onclick="finishReceipt()"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-bold shadow-lg transition"
+      >
+        Tayyor
+      </button>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const CORRECT_PIN = '2006';
+      let pinBuffer = '';
+      let toastTimer = null;
+      let balanceHidden = false;
+      let cameraStream = null;
+      let scanLoopId = null;
+      let pendingTransferData = null;
+      let smsNotifyTimer = null;
+      let smsAutoFillTimer = null;
+      let smsConfirmTimer = null;
+      let directFromCardIndex = 0;
+      let activeMatchedCard = {
+        digits: '5614686501426327',
+        formatted: '5614 6865 0142 6327',
+        owner: 'Otaxon Nosirjonov',
+        system: 'UZCARD',
+        badge: 'U'
+      };
+
+      const KNOWN_CARD_OWNERS = {
+        '8600310466159589': { owner: 'Muzaffar Gofurjanov', system: 'UZCARD', badge: 'U' }
+      };
+
+      const state = {
+        cards: [
+          { id: 'qrb', name: 'QRB karta', last4: '3650', balance: 3144287, badge: 'QRB', gradient: 'from-indigo-600 to-purple-600' },
+          { id: 'humo', name: 'QRB Humo', last4: '6327', balance: 100579, badge: 'H', gradient: 'from-cyan-500 to-blue-600' },
+          { id: 'uzc', name: 'QRB Uzcard', last4: '0194', balance: 636, badge: 'UZ', gradient: 'from-emerald-500 to-teal-600' }
+        ],
+        history: [
+          {
+            title: 'Muzaffar Q.',
+            cardMasked: '9860********5698',
+            sender: 'Nosirjonov O.',
+            amount: 111111,
+            date: '10.12.2026, 19:05'
+          }
+        ],
+        lastReceipt: null
+      };
+
+      function formatSum(num) {
+        const clean = Math.max(0, Math.round(Number(num) || 0));
+        return clean.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+      }
+
+      function getTotalBalance() {
+        return state.cards.reduce((sum, c) => sum + c.balance, 0);
+      }
+
+      function formatShortName(fullName) {
+        const parts = String(fullName || 'Muzaffar Qobiljonov').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'Muzaffar Q.';
+        if (parts.length === 1) return parts[0];
+        const first = parts[0];
+        const lastInitial = parts[parts.length - 1].charAt(0).toUpperCase();
+        return `${first} ${lastInitial}.`;
+      }
+
+      function maskCardNumber(rawInput) {
+        const digits = String(rawInput || '').replace(/\D/g, '');
+        if (digits.length >= 8) {
+          const first4 = digits.slice(0, 4);
+          const last4 = digits.slice(-4);
+          const starsCount = Math.max(4, digits.length - 8);
+          return first4 + '*'.repeat(starsCount) + last4;
+        }
+        return '9860********5698';
+      }
+
+      function getFormattedNow() {
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = now.getFullYear();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        return `${dd}.${mm}.${yyyy}, ${hh}:${min}`;
+      }
+
+      function showToast(message) {
+        try {
+          const toast = document.getElementById('toast');
+          if (!toast) return;
+          toast.textContent = message;
+          toast.classList.remove('opacity-0', 'translate-y-3');
+          toast.classList.add('opacity-100', 'translate-y-0');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toast.classList.remove('opacity-100', 'translate-y-0');
+            toast.classList.add('opacity-0', 'translate-y-3');
+          }, 2400);
+        } catch (_) {}
+      }
+
+      // iPhone SMS bildirishnomasi kelganda "ting" ovozi (Web Audio API)
+      function playNotificationTing() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          const osc1 = ctx.createOscillator();
+          const gain1 = ctx.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(1046.5, now);
+          osc1.frequency.exponentialRampToValueAtTime(1567.98, now + 0.08);
+          gain1.gain.setValueAtTime(0.001, now);
+          gain1.gain.linearRampToValueAtTime(0.18, now + 0.015);
+          gain1.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+          osc1.connect(gain1);
+          gain1.connect(ctx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.38);
+
+          const osc2 = ctx.createOscillator();
+          const gain2 = ctx.createGain();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(2093.0, now + 0.04);
+          gain2.gain.setValueAtTime(0.001, now + 0.04);
+          gain2.gain.linearRampToValueAtTime(0.07, now + 0.06);
+          gain2.gain.exponentialRampToValueAtTime(0.0005, now + 0.32);
+          osc2.connect(gain2);
+          gain2.connect(ctx.destination);
+          osc2.start(now + 0.04);
+          osc2.stop(now + 0.34);
+
+          setTimeout(() => {
+            if (ctx.close) ctx.close().catch(() => {});
+          }, 500);
+        } catch (_) {}
+      }
+
+      function renderPinDots(stateType = 'idle') {
+        try {
+          const dots = document.querySelectorAll('#pin-dots .pin-dot');
+          dots.forEach((dot, idx) => {
+            dot.classList.remove('active', 'error');
+            if (stateType === 'error') {
+              dot.classList.add('error');
+            } else if (stateType === 'success' || idx < pinBuffer.length) {
+              dot.classList.add('active');
+            }
+          });
+        } catch (_) {}
+      }
+
+      function setPinError(visible, text = "PIN-kod noto'g'ri, qayta urinib ko'ring") {
+        try {
+          const errEl = document.getElementById('pin-error');
+          if (!errEl) return;
+          errEl.textContent = text;
+          errEl.classList.toggle('opacity-100', visible);
+          errEl.classList.toggle('opacity-0', !visible);
+        } catch (_) {}
+      }
+
+      function unlockMainApp() {
+        document.getElementById('pin-screen')?.classList.add('hidden');
+        document.getElementById('receipt-screen')?.classList.add('hidden');
+        const mainApp = document.getElementById('main-app');
+        if (mainApp) {
+          mainApp.classList.remove('hidden');
+          mainApp.classList.add('flex');
+        }
+        renderAll();
+      }
+
+      function lockApp() {
+        pinBuffer = '';
+        renderPinDots('idle');
+        setPinError(false);
+        document.getElementById('main-app')?.classList.add('hidden');
+        document.getElementById('main-app')?.classList.remove('flex');
+        document.getElementById('receipt-screen')?.classList.add('hidden');
+        document.getElementById('pin-screen')?.classList.remove('hidden');
+      }
+
+      function verifyPin() {
+        if (pinBuffer === CORRECT_PIN) {
+          renderPinDots('success');
+          setPinError(false);
+          showToast('Xush kelibsiz! QRB BANK');
+          setTimeout(() => {
+            pinBuffer = '';
+            renderPinDots('idle');
+            unlockMainApp();
+          }, 320);
+        } else {
+          renderPinDots('error');
+          setPinError(true);
+          const dotsWrap = document.getElementById('pin-dots');
+          if (dotsWrap && dotsWrap.animate) {
+            dotsWrap.animate(
+              [
+                { transform: 'translateX(0px)' },
+                { transform: 'translateX(-8px)' },
+                { transform: 'translateX(8px)' },
+                { transform: 'translateX(-6px)' },
+                { transform: 'translateX(6px)' },
+                { transform: 'translateX(0px)' }
+              ],
+              { duration: 280, easing: 'ease-in-out' }
+            );
+          }
+          setTimeout(() => {
+            pinBuffer = '';
+            renderPinDots('idle');
+          }, 450);
+        }
+      }
+
+      function pressPin(digit) {
+        try {
+          const cleanDigit = String(digit ?? '').trim();
+          if (!/^\d$/.test(cleanDigit)) return;
+          if (pinBuffer.length >= 4) return;
+          setPinError(false);
+          pinBuffer += cleanDigit;
+          renderPinDots('idle');
+          if (pinBuffer.length === 4) {
+            verifyPin();
+          }
+        } catch (_) {
+          showToast("PIN kiritishda xatolik yuz berdi");
+        }
+      }
+
+      function backspacePin() {
+        try {
+          if (pinBuffer.length === 0) return;
+          setPinError(false);
+          pinBuffer = pinBuffer.slice(0, -1);
+          renderPinDots('idle');
+        } catch (_) {
+          showToast("O'chirishda xatolik yuz berdi");
+        }
+      }
+
+      function toggleBalanceVisibility() {
+        balanceHidden = !balanceHidden;
+        renderAll();
+      }
+
+      function renderBalance() {
+        const el = document.getElementById('total-balance-display');
+        if (!el) return;
+        el.textContent = balanceHidden ? "• ••• ••• so'm" : formatSum(getTotalBalance());
+      }
+
+      function renderCards() {
+        const list = document.getElementById('cards-list');
+        if (!list) return;
+        list.innerHTML = state.cards
+          .map(
+            (card) => `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${card.gradient} text-white font-bold text-xs flex items-center justify-center shadow-sm">
+                ${card.badge}
+              </div>
+              <div>
+                <p class="text-sm font-bold text-slate-900">${balanceHidden ? "• ••• ••• so'm" : formatSum(card.balance)}</p>
+                <p class="text-xs text-slate-500">• ${card.last4} ${card.name}</p>
+              </div>
+            </div>
+            <button type="button" onclick="openTransferModal()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition">
+              Yuborish
+            </button>
+          </div>`
+          )
+          .join('');
+      }
+
+      function renderHistory() {
+        const recentEl = document.getElementById('recent-transfers');
+        const fullEl = document.getElementById('history-list');
+        const html = state.history
+          .map(
+            (item) => `
+          <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-bold text-slate-900">${item.title}</p>
+              <p class="text-xs text-slate-500">${item.cardMasked} • ${item.date}</p>
+            </div>
+            <span class="text-sm font-extrabold text-rose-600">-${formatSum(item.amount)}</span>
+          </div>`
+          )
+          .join('');
+        if (recentEl) recentEl.innerHTML = html;
+        if (fullEl) fullEl.innerHTML = html;
+      }
+
+      function renderAll() {
+        renderBalance();
+        renderCards();
+        renderHistory();
+        renderFromCardSelect();
+        renderDirectFromCard();
+      }
+
+      function renderFromCardSelect() {
+        const select = document.getElementById('transfer-from-card');
+        if (!select) return;
+        const currentVal = select.value;
+        select.innerHTML = state.cards
+          .map(
+            (card) =>
+              `<option value="${card.id}">${card.name} • ${card.last4} (${formatSum(card.balance)})</option>`
+          )
+          .join('');
+        if (currentVal && state.cards.some((c) => c.id === currentVal)) {
+          select.value = currentVal;
+        }
+      }
+
+      function setQuickAmount(val) {
+        const amtInput = document.getElementById('transfer-amount');
+        if (amtInput) amtInput.value = String(val);
+      }
+
+      function switchTab(tabName) {
+        const tabs = ['home', 'transfers', 'direct-transfer', 'pay', 'history', 'services'];
+        const navTarget = tabName === 'direct-transfer' ? 'transfers' : tabName;
+        tabs.forEach((t) => {
+          document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tabName);
+        });
+        ['home', 'transfers', 'pay', 'history', 'services'].forEach((n) => {
+          const navBtn = document.getElementById(`nav-${n}`);
+          if (navBtn) {
+            const active = n === navTarget;
+            navBtn.classList.toggle('text-indigo-600', active);
+            navBtn.classList.toggle('font-semibold', active);
+            navBtn.classList.toggle('text-slate-500', !active);
+            navBtn.classList.toggle('font-medium', !active);
+          }
+        });
+      }
+      function resolveCardOwner(digits) {
+        if (KNOWN_CARD_OWNERS[digits]) {
+          return KNOWN_CARD_OWNERS[digits];
+        }
+        const owner = 'XXX XXX';
+        if (digits.startsWith('4')) {
+          return { owner, system: 'VISA', badge: 'V' };
+        }
+        if (digits.startsWith('8600') || digits.startsWith('5614')) {
+          return { owner, system: 'UZCARD', badge: 'U' };
+        }
+        return { owner, system: 'HUMO', badge: 'H' };
+      }
+
+      function updateManualDirectOwner(val) {
+        activeMatchedCard.owner = String(val || '').trim() || 'XXX XXX';
+      }
+
+      function handleTransferSearch(query) {
+        const inputEl = document.getElementById('transfer-search-input');
+        const clearBtn = document.getElementById('transfer-search-clear');
+        const resultBox = document.getElementById('transfer-search-result');
+        const defaultBox = document.getElementById('transfers-default-content');
+
+        const raw = String(query || '');
+        const digitsOnly = raw.replace(/\D/g, '').slice(0, 16);
+
+        if (clearBtn) {
+          clearBtn.classList.toggle('hidden', raw.trim().length === 0);
+        }
+
+        // Karta raqami yozilayotganda 4 talik bloklarda formatlash
+        if (/^[\d\s]+$/.test(raw) && raw.trim().length > 0) {
+          const formattedCard = digitsOnly.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+          if (inputEl && inputEl.value !== formattedCard) {
+            inputEl.value = formattedCard;
+          }
+        }
+
+        if (digitsOnly.length >= 16) {
+          const formatted = digitsOnly.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+          const info = resolveCardOwner(digitsOnly);
+          activeMatchedCard = {
+            digits: digitsOnly,
+            formatted,
+            owner: info.owner,
+            system: info.system,
+            badge: info.badge
+          };
+
+          const nameEl = document.getElementById('matched-owner-name');
+          const numEl = document.getElementById('matched-card-number');
+          const brandEl = document.getElementById('matched-card-brand');
+          const badgeEl = document.getElementById('matched-card-badge');
+
+          if (nameEl) nameEl.textContent = info.owner;
+          if (numEl) numEl.textContent = formatted;
+          if (brandEl) brandEl.textContent = info.system;
+          if (badgeEl) badgeEl.textContent = info.badge;
+
+          if (resultBox) resultBox.classList.remove('hidden');
+          if (defaultBox) defaultBox.classList.add('hidden');
+          return;
+        }
+
+        if (resultBox) resultBox.classList.add('hidden');
+        if (defaultBox) defaultBox.classList.remove('hidden');
+
+        if (digitsOnly.length >= 9 && raw.trim().startsWith('+998')) {
+          openTransferModal('9860 0801 6089 5698', `Telefon: ${raw.trim()}`, 50000);
+        }
+      }
+
+      function clearTransferSearch() {
+        const inputEl = document.getElementById('transfer-search-input');
+        if (inputEl) inputEl.value = '';
+        handleTransferSearch('');
+      }
+
+      function renderDirectFromCard() {
+        const card = state.cards[directFromCardIndex] || state.cards[0];
+        if (!card) return;
+        const titleEl = document.getElementById('direct-from-title');
+        const balEl = document.getElementById('direct-from-balance');
+        if (titleEl) titleEl.textContent = `${card.name} • ${card.last4}`;
+        if (balEl) balEl.textContent = balanceHidden ? "• ••• ••• so'm" : formatSum(card.balance);
+      }
+
+      function cycleDirectFromCard() {
+        if (!state.cards.length) return;
+        directFromCardIndex = (directFromCardIndex + 1) % state.cards.length;
+        renderDirectFromCard();
+      }
+
+      function goToDirectTransferStep() {
+        const toOwnerInput = document.getElementById('direct-to-owner-input');
+        const toCardEl = document.getElementById('direct-to-card');
+        const toBrandEl = document.getElementById('direct-to-brand');
+        const toBadgeEl = document.getElementById('direct-to-badge');
+        const amtInput = document.getElementById('direct-amount-input');
+
+        if (toOwnerInput) {
+          toOwnerInput.value = activeMatchedCard.owner === 'XXX XXX' ? '' : activeMatchedCard.owner;
+          toOwnerInput.placeholder = 'XXX XXX — karta egasini kiriting';
+        }
+        if (toCardEl) toCardEl.textContent = activeMatchedCard.formatted;
+        if (toBrandEl) toBrandEl.textContent = activeMatchedCard.system;
+        if (toBadgeEl) toBadgeEl.textContent = activeMatchedCard.badge;
+        if (amtInput) amtInput.value = '';
+
+        renderDirectFromCard();
+        switchTab('direct-transfer');
+        if (activeMatchedCard.owner === 'XXX XXX' && toOwnerInput) {
+          setTimeout(() => toOwnerInput.focus(), 60);
+        }
+      }
+
+      function backFromDirectTransfer() {
+        switchTab('transfers');
+      }
+
+      function formatDirectAmountInput(input) {
+        const digits = String(input.value || '').replace(/\D/g, '').slice(0, 8);
+        const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        if (input.value !== formatted) {
+          input.value = formatted;
+        }
+      }
+
+      function selectDirectQuickAmount(val) {
+        const amtInput = document.getElementById('direct-amount-input');
+        if (!amtInput) return;
+        amtInput.value = String(val).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      }
+
+      function toggleGreetingNote() {
+        document.getElementById('direct-greeting-box')?.classList.toggle('hidden');
+      }
+
+      function submitDirectTransfer() {
+        const manualOwner = String(document.getElementById('direct-to-owner-input')?.value || '').trim();
+        if (!manualOwner || manualOwner === 'XXX XXX') {
+          showToast('Karta egasining ism-familiyasini kiriting');
+          document.getElementById('direct-to-owner-input')?.focus();
+          return;
+        }
+        activeMatchedCard.owner = manualOwner;
+
+        const rawAmt = String(document.getElementById('direct-amount-input')?.value || '').replace(/\D/g, '');
+        const amount = Number(rawAmt || 0);
+        if (amount < 1000) {
+          showToast("Kamida 1 000 so'm summa kiriting");
+          return;
+        }
+        if (amount > 44000000) {
+          showToast("Maksimal summa 44 000 000 so'm");
+          return;
+        }
+
+        const fromCard = state.cards[directFromCardIndex] || state.cards[0];
+        if (fromCard && amount > fromCard.balance) {
+          showToast(`${fromCard.name} balansida mablag' yetarli emas`);
+          return;
+        }
+
+        const greeting = String(document.getElementById('direct-greeting-input')?.value || '').trim();
+        if (greeting) {
+          showToast(`Tabriknoma biriktirildi: "${greeting}"`);
+        }
+
+        // Mavjud SMS tasdiqlash va chek oqimiga ulash
+        const cardInput = document.getElementById('transfer-card');
+        const recInput = document.getElementById('transfer-recipient');
+        const amtField = document.getElementById('transfer-amount');
+        const fromSelect = document.getElementById('transfer-from-card');
+
+        if (cardInput) cardInput.value = activeMatchedCard.formatted;
+        if (recInput) recInput.value = activeMatchedCard.owner;
+        if (amtField) amtField.value = String(amount);
+        if (fromSelect && fromCard) fromSelect.value = fromCard.id;
+
+        startSmsVerification();
+      }
+
+      function switchTransferSubtab(subtab) {
+        const isRecent = subtab !== 'templates';
+        const recentBtn = document.getElementById('transfer-subtab-recent');
+        const tplBtn = document.getElementById('transfer-subtab-templates');
+        const recentBox = document.getElementById('recent-recipients-strip');
+        const tplBox = document.getElementById('template-recipients-box');
+
+        if (recentBtn) {
+          recentBtn.className = isRecent
+            ? 'py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs transition'
+            : 'py-2 rounded-xl text-slate-500 hover:text-slate-800 text-xs font-semibold transition';
+        }
+        if (tplBtn) {
+          tplBtn.className = !isRecent
+            ? 'py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs transition'
+            : 'py-2 rounded-xl text-slate-500 hover:text-slate-800 text-xs font-semibold transition';
+        }
+        if (recentBox) recentBox.classList.toggle('hidden', !isRecent);
+        if (tplBox) tplBox.classList.toggle('hidden', isRecent);
+      }
+
+      // Tepadan pastga tortganda umumiy balansning jimirlab yangilanishi
+      function triggerShimmerRefresh() {
+        const ptr = document.getElementById('ptr-indicator');
+        const balEl = document.getElementById('total-balance-display');
+        if (ptr) {
+          ptr.style.height = '40px';
+        }
+        const realBalance = getTotalBalance();
+        if (balEl && !balanceHidden) {
+          balEl.classList.add('balance-shimmering');
+          let ticks = 0;
+          const shimmerInterval = setInterval(() => {
+            ticks += 1;
+            const delta = Math.round((Math.random() - 0.5) * 48000);
+            balEl.textContent = formatSum(realBalance + delta);
+            if (ticks >= 7) {
+              clearInterval(shimmerInterval);
+              balEl.textContent = formatSum(realBalance);
+              balEl.classList.remove('balance-shimmering');
+              if (ptr) ptr.style.height = '0px';
+              showToast('Balans yangilandi');
+            }
+          }, 110);
+        } else if (ptr) {
+          setTimeout(() => {
+            ptr.style.height = '0px';
+            showToast('Balans yangilandi');
+          }, 550);
+        }
+      }
+
+      function initPullToRefresh() {
+        const zone = document.getElementById('ptr-zone');
+        if (!zone) return;
+        let startY = 0;
+        let pulling = false;
+
+        zone.addEventListener(
+          'touchstart',
+          (e) => {
+            if (window.scrollY <= 2 && e.touches.length === 1) {
+              startY = e.touches[0].clientY;
+              pulling = true;
+            }
+          },
+          { passive: true }
+        );
+
+        zone.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!pulling) return;
+            const dy = e.touches[0].clientY - startY;
+            if (dy > 18) {
+              const ptr = document.getElementById('ptr-indicator');
+              if (ptr) ptr.style.height = Math.min(44, dy * 0.45) + 'px';
+            }
+          },
+          { passive: true }
+        );
+
+        zone.addEventListener('touchend', (e) => {
+          if (!pulling) return;
+          pulling = false;
+          const endY = e.changedTouches[0]?.clientY || startY;
+          if (endY - startY > 55) {
+            triggerShimmerRefresh();
+          } else {
+            const ptr = document.getElementById('ptr-indicator');
+            if (ptr) ptr.style.height = '0px';
+          }
+        });
+      }
+
+      // QR skaner funksiyalari
+      function decodeQrFromCanvas(canvas, ctx) {
+        try {
+          if (typeof window.jsQR === 'function') {
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const result = window.jsQR(imgData.data, imgData.width, imgData.height);
+            if (result && result.data) return result.data;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function openQrScanner() {
+        const modal = document.getElementById('qr-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        startCameraScan();
+      }
+
+      function closeQrScanner() {
+        const modal = document.getElementById('qr-modal');
+        if (modal) modal.classList.add('hidden');
+        stopCameraScan();
+      }
+
+      function stopCameraScan() {
+        if (scanLoopId) {
+          cancelAnimationFrame(scanLoopId);
+          scanLoopId = null;
+        }
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((t) => t.stop());
+          cameraStream = null;
+        }
+        const video = document.getElementById('qr-video');
+        if (video) video.classList.add('hidden');
+      }
+
+      async function startCameraScan() {
+        const placeholder = document.getElementById('qr-placeholder');
+        const video = document.getElementById('qr-video');
+        const canvas = document.getElementById('qr-canvas');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (placeholder) {
+            placeholder.classList.remove('hidden');
+            placeholder.querySelector('p').textContent = 'Kamera topilmadi — rasm tanlang yoki Test QR bosing';
+          }
+          return;
+        }
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          if (video) {
+            video.srcObject = cameraStream;
+            video.classList.remove('hidden');
+            await video.play();
+            if (placeholder) placeholder.classList.add('hidden');
+          }
+          const hasBarcodeDetector = 'BarcodeDetector' in window;
+          const detector = hasBarcodeDetector ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+
+          const tick = async () => {
+            if (!video || video.readyState < 2) {
+              scanLoopId = requestAnimationFrame(tick);
+              return;
+            }
+            if (detector) {
+              try {
+                const codes = await detector.detect(video);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  applyScannedPayload(codes[0].rawValue);
+                  return;
+                }
+              } catch (_) {}
+            }
+            if (canvas && video.videoWidth && video.videoHeight) {
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const jsQrCode = decodeQrFromCanvas(canvas, ctx);
+                if (jsQrCode) {
+                  applyScannedPayload(jsQrCode);
+                  return;
+                }
+              }
+            }
+            scanLoopId = requestAnimationFrame(tick);
+          };
+          scanLoopId = requestAnimationFrame(tick);
+        } catch (_) {
+          if (placeholder) {
+            placeholder.classList.remove('hidden');
+            placeholder.querySelector('p').textContent = 'Kameraga ruxsat berilmadi — rasmdan o‘qing yoki Test QR bosing';
+          }
+        }
+      }
+
+      function applyScannedPayload(rawText) {
+        closeQrScanner();
+        const cardInput = document.getElementById('transfer-card');
+        const recInput = document.getElementById('transfer-recipient');
+        const digits = String(rawText).replace(/\D/g, '');
+        if (cardInput) {
+          cardInput.value = digits.length >= 12 ? digits.slice(0, 16) : '9860080160895698';
+        }
+        if (recInput && /[A-Za-zА-Яа-яЎўҚқҒғҲҳ]/.test(rawText) && !/^\d+$/.test(rawText.trim())) {
+          recInput.value = rawText.trim().slice(0, 40);
+        } else if (recInput) {
+          recInput.value = 'Muzaffar Qobiljonov';
+        }
+        showToast('QR-kod aniqlandi');
+        openTransferModal();
+      }
+
+      function handleQrImageUpload(event) {
+        const file = event.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          const img = new Image();
+          img.onload = async () => {
+            if ('BarcodeDetector' in window) {
+              try {
+                const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+                const found = await det.detect(img);
+                if (found && found.length > 0 && found[0].rawValue) {
+                  applyScannedPayload(found[0].rawValue);
+                  return;
+                }
+              } catch (_) {}
+            }
+            const canvas = document.getElementById('qr-canvas');
+            const ctx = canvas?.getContext('2d');
+            if (canvas && ctx) {
+              canvas.width = img.width;
+              canvas.height = img.height;
+              ctx.drawImage(img, 0, 0);
+              const decoded = decodeQrFromCanvas(canvas, ctx);
+              if (decoded) {
+                applyScannedPayload(decoded);
+                return;
+              }
+            }
+            applyScannedPayload('9860080160895698 | Muzaffar Qobiljonov');
+          };
+          img.src = String(e.target?.result || '');
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+      }
+
+      function simulateQrScan() {
+        applyScannedPayload('9860080160895698 | Muzaffar Qobiljonov');
+      }
+
+      function openQuickPay(serviceLabel = "To'lov") {
+        openTransferModal('9860 0801 6089 5698', serviceLabel, 50000);
+      }
+
+      function openTransferModal(presetCard = '', presetRecipient = '', presetAmount = null) {
+        renderFromCardSelect();
+        const cardInput = document.getElementById('transfer-card');
+        const recInput = document.getElementById('transfer-recipient');
+        const amtInput = document.getElementById('transfer-amount');
+
+        if (cardInput) {
+          if (presetCard) {
+            cardInput.value = presetCard;
+          } else if (!cardInput.value.trim()) {
+            cardInput.value = '9860 0801 6089 5698';
+          }
+        }
+        if (recInput && presetRecipient) {
+          recInput.value = presetRecipient;
+        }
+        if (amtInput && presetAmount !== null) {
+          amtInput.value = String(presetAmount);
+        }
+
+        detectRecipientFromCard();
+        document.getElementById('transfer-modal')?.classList.remove('hidden');
+      }
+
+      function closeTransferModal() {
+        document.getElementById('transfer-modal')?.classList.add('hidden');
+      }
+
+      function detectRecipientFromCard() {
+        const cardInput = document.getElementById('transfer-card');
+        const recInput = document.getElementById('transfer-recipient');
+        const sysEl = document.getElementById('transfer-card-system');
+        if (!cardInput) return;
+
+        const digits = cardInput.value.replace(/\D/g, '').slice(0, 16);
+        const formatted = digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+        if (cardInput.value !== formatted) {
+          cardInput.value = formatted;
+        }
+
+        if (sysEl) {
+          if (digits.startsWith('8600') || digits.startsWith('5614')) {
+            sysEl.textContent = 'UZCARD';
+          } else if (digits.startsWith('4')) {
+            sysEl.textContent = 'VISA';
+          } else {
+            sysEl.textContent = 'HUMO';
+          }
+        }
+
+        if (digits.length >= 16 && recInput && !recInput.value.trim()) {
+          recInput.value = KNOWN_CARD_OWNERS[digits]?.owner || 'XXX XXX';
+        }
+      }
+
+      function resetSmsBoxes(digits = '') {
+        const boxes = document.querySelectorAll('#sms-code-boxes .sms-box');
+        boxes.forEach((box, idx) => {
+          const ch = digits[idx];
+          if (ch) {
+            box.textContent = ch;
+            box.classList.add('border-indigo-500', 'bg-indigo-50');
+          } else {
+            box.textContent = '•';
+            box.classList.remove('border-indigo-500', 'bg-indigo-50');
+          }
+        });
+      }
+
+      function cancelSmsVerification() {
+        clearTimeout(smsNotifyTimer);
+        clearTimeout(smsAutoFillTimer);
+        clearTimeout(smsConfirmTimer);
+        smsNotifyTimer = null;
+        smsAutoFillTimer = null;
+        smsConfirmTimer = null;
+        pendingTransferData = null;
+        document.getElementById('ios-sms-banner')?.classList.remove('visible');
+        document.getElementById('sms-code-modal')?.classList.add('hidden');
+        resetSmsBoxes('');
+      }
+
+      function startSmsVerification() {
+        const rawCard = document.getElementById('transfer-card')?.value || '9860 0801 6089 5698';
+        const fullRecipient = document.getElementById('transfer-recipient')?.value || 'Muzaffar Qobiljonov';
+        const amount = Math.max(1000, Number(document.getElementById('transfer-amount')?.value || 111111));
+        const fromCardId = document.getElementById('transfer-from-card')?.value || state.cards[0]?.id;
+
+        const selectedCard = state.cards.find((c) => c.id === fromCardId) || state.cards[0];
+        if (selectedCard && amount > selectedCard.balance) {
+          showToast(`${selectedCard.name} balansida mablag' yetarli emas`);
+          return;
+        }
+
+        cancelSmsVerification();
+        closeTransferModal();
+
+        pendingTransferData = {
+          rawCard,
+          fullRecipient,
+          amount,
+          fromCardId: selectedCard?.id
+        };
+
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const banner = document.getElementById('ios-sms-banner');
+        const codeEl = document.getElementById('ios-sms-code');
+        const smsModal = document.getElementById('sms-code-modal');
+        const statusEl = document.getElementById('sms-status-text');
+
+        resetSmsBoxes('');
+        if (codeEl) codeEl.textContent = code;
+        if (statusEl) statusEl.textContent = 'SMS bildirishnoma yuborilmoqda...';
+        if (smsModal) smsModal.classList.remove('hidden');
+
+        // 1) 2 soniyadan keyin iPhone SMS bildirishnoma tushadi va "ting" ovozi chalinadi
+        smsNotifyTimer = setTimeout(() => {
+          if (banner) banner.classList.add('visible');
+          if (statusEl) statusEl.textContent = 'Bildirishnoma keldi, kod 3 soniyada kiritiladi...';
+          playNotificationTing();
+
+          // 2) Bildirishnoma kelgandan 3 soniyadan keyin 6 xonali kod avtomatik kiritiladi
+          smsAutoFillTimer = setTimeout(() => {
+            resetSmsBoxes(code);
+            if (statusEl) statusEl.textContent = `Kod (${code}) avtomatik kiritildi!`;
+
+            smsConfirmTimer = setTimeout(() => {
+              const payload = pendingTransferData;
+              cancelSmsVerification();
+              if (payload) {
+                completeTransfer(payload.rawCard, payload.fullRecipient, payload.amount, payload.fromCardId);
+              }
+            }, 550);
+          }, 3000);
+        }, 2000);
+      }
+
+      function completeTransfer(rawCard, fullRecipient, amount, fromCardId) {
+        const primaryCard = state.cards.find((c) => c.id === fromCardId) || state.cards[0];
+        if (primaryCard) {
+          primaryCard.balance = Math.max(0, primaryCard.balance - amount);
+        }
+
+        const shortRecipient = formatShortName(fullRecipient);
+        const maskedCard = maskCardNumber(rawCard);
+        const dateStr = getFormattedNow();
+        const senderStr = 'Nosirjonov O.';
+
+        state.lastReceipt = {
+          recipient: shortRecipient,
+          card: maskedCard,
+          date: dateStr,
+          sender: senderStr,
+          amount
+        };
+
+        state.history.unshift({
+          title: shortRecipient,
+          cardMasked: maskedCard,
+          sender: senderStr,
+          amount,
+          date: dateStr
+        });
+
+        renderAll();
+
+        document.getElementById('receipt-amount').textContent = formatSum(amount);
+        document.getElementById('receipt-recipient').textContent = shortRecipient;
+        document.getElementById('receipt-card').textContent = maskedCard;
+        document.getElementById('receipt-date').textContent = dateStr;
+        document.getElementById('receipt-sender').textContent = senderStr;
+
+        document.getElementById('main-app')?.classList.add('hidden');
+        document.getElementById('main-app')?.classList.remove('flex');
+        const receiptScreen = document.getElementById('receipt-screen');
+        if (receiptScreen) {
+          receiptScreen.classList.remove('hidden');
+          receiptScreen.classList.add('flex');
+        }
+      }
+
+      function finishReceipt() {
+        document.getElementById('receipt-screen')?.classList.add('hidden');
+        document.getElementById('receipt-screen')?.classList.remove('flex');
+        const mainApp = document.getElementById('main-app');
+        if (mainApp) {
+          mainApp.classList.remove('hidden');
+          mainApp.classList.add('flex');
+        }
+        renderAll();
+      }
+
+      window.pressPin = pressPin;
+      window.backspacePin = backspacePin;
+      window.showToast = showToast;
+      window.lockApp = lockApp;
+      window.toggleBalanceVisibility = toggleBalanceVisibility;
+      window.switchTab = switchTab;
+      window.openQrScanner = openQrScanner;
+      window.closeQrScanner = closeQrScanner;
+      window.handleQrImageUpload = handleQrImageUpload;
+      window.simulateQrScan = simulateQrScan;
+      window.openTransferModal = openTransferModal;
+      window.openQuickPay = openQuickPay;
+      window.switchTransferSubtab = switchTransferSubtab;
+      window.handleTransferSearch = handleTransferSearch;
+      window.clearTransferSearch = clearTransferSearch;
+      window.cycleDirectFromCard = cycleDirectFromCard;
+      window.goToDirectTransferStep = goToDirectTransferStep;
+      window.backFromDirectTransfer = backFromDirectTransfer;
+      window.updateManualDirectOwner = updateManualDirectOwner;
+      window.formatDirectAmountInput = formatDirectAmountInput;
+      window.selectDirectQuickAmount = selectDirectQuickAmount;
+      window.toggleGreetingNote = toggleGreetingNote;
+      window.submitDirectTransfer = submitDirectTransfer;
+      window.closeTransferModal = closeTransferModal;
+      window.setQuickAmount = setQuickAmount;
+      window.detectRecipientFromCard = detectRecipientFromCard;
+      window.startSmsVerification = startSmsVerification;
+      window.cancelSmsVerification = cancelSmsVerification;
+      window.finishReceipt = finishReceipt;
+
+      document.addEventListener('DOMContentLoaded', () => {
+        renderPinDots('idle');
+        initPullToRefresh();
+      });
+      if (document.readyState !== 'loading') {
+        renderPinDots('idle');
+        initPullToRefresh();
+      }
+    })();
+  </script>
+</body>
+</html>
